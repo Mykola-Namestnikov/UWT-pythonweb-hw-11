@@ -1,0 +1,38 @@
+services:
+  postgres_db_v11:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: mysecretpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_final_clean_v16:/var/lib/postgresql/data  # Повністю новий чистий том
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:alpine
+    container_name: redis_hw11
+    ports:
+      - "6379:6379"
+
+  web:
+    build: .
+    container_name: fastapi_app_hw11
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_started
+      postgres_db_v11:
+        condition: service_healthy
+
+volumes:
+  pg_final_clean_v16:
